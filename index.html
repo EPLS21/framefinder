@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>FrameFinder</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="app">
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="work" hidden></canvas>
+  <div id="grid"></div>
+  <div id="horizon"></div>
+  <div id="frame"><div id="handle"></div></div>
+  <div id="topbar"><span id="ratio">3:4 ▾</span><span class="sp"></span><button id="flashBtn">⚡̸</button><button id="gridBtn">◎</button><button id="flipBtn">⟳</button></div>
+  <div id="hint">Toque em ✦ para escanear uma nova cena</div>
+  <div id="zooms"></div><div id="extra"><button id="altBtn" hidden>Outra sugestão ↻</button><label>☀ <input id="exp" type="range" min="60" max="140" value="100"></label></div>
+  <div id="bottom">
+    <div id="thumb"></div>
+    <button id="shot" aria-label="Fotografar"></button>
+    <button id="scan" aria-label="Escanear cena">✦</button>
+  </div>
+  <div id="start"><h1>FrameFinder</h1><p>Ele encontra a foto escondida na cena pra você.</p><button id="startBtn">Abrir câmera</button><label class="upload">ou testar com uma foto<input id="file" type="file" accept="image/*" hidden></label></div>
+  <div id="editor" hidden>
+    <div id="photoWrap"><canvas id="photo"></canvas><div id="caption">Shot on FrameFinder</div></div>
+    <div id="tabs"><button class="on">Looks</button><button>Ajustar</button><button>Efeitos</button><button>Molduras</button></div>
+    <div id="looks"></div><div id="adjust"></div><div id="framesRow"></div>
+    <div id="editBtns"><button id="del">Apagar</button><button id="saveOrig">Salvar original</button><button id="save">✓ Salvar</button></div>
+  </div>
+</div>
+<script src="app.js"></script></body></html>
