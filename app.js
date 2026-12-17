@@ -22,8 +22,6 @@ function scan(){scanBtn.classList.add('busy');hint.textContent='Escaneando a cen
  setTimeout(()=>{const a=analyze();scanBtn.classList.remove('busy');if(!a){hint.textContent='Não consegui ler a cena. Tenta de novo.';return}
   $('horizon').style.top=(a.horizon*100)+'%';
   suggestions=a.top;sugIdx=0;placeFrame(a);$('altBtn').hidden=false;
-  x=Math.max(8,Math.min(vw-fw-8,x));y=Math.max(60,Math.min(vh-fh-150,y));
-  
   hint.textContent='Ajuste o tamanho da moldura. Ela trava quando você soltar.';hint.className='yellow';
   scanBtn.textContent='✕';},650)}
 scanBtn.onclick=()=>{if(frame){frame=null;frameEl.style.display='none';scanBtn.textContent='✦';hint.textContent='Toque em ✦ para escanear uma nova cena';hint.className=''}else scan()};
@@ -81,3 +79,43 @@ const _openEditor=openEditor;openEditor=function(){_openEditor();adj={b:100,c:10
 $('saveOrig').onclick=()=>{const c=document.createElement('canvas');c.width=lastShot.width;c.height=lastShot.height;const ctx=c.getContext('2d');
  ctx.filter=(LOOKS[look]==='none'?'':LOOKS[look]+' ')+`brightness(${adj.b}%) contrast(${adj.c}%) saturate(${adj.s}%)`;ctx.drawImage(lastShot,0,0);
  const a=document.createElement('a');a.download='framefinder-original-'+Date.now()+'.jpg';a.href=c.toDataURL('image/jpeg',.95);a.click()};
+
+// --- Motor de animação fluida (spring physics, estilo iOS) ---
+const sweep=document.createElement('div');sweep.id='sweep';$('app').appendChild(sweep);
+const flashEl=document.createElement('div');flashEl.id='flash';$('app').appendChild(flashEl);
+let rend=null,vel={x:0,y:0,w:0,h:0},rafId=null,lastT=0;
+function springStep(t){if(!frame||!rend){rafId=null;return}
+ const dt=Math.min(.032,(t-lastT)/1000||.016);lastT=t;
+ const k=210,c=24;let moving=false; // rigidez/amortecimento ~ spring do iOS
+ for(const key of['x','y','w','h']){const d=frame[key]-rend[key];vel[key]+=(k*d-c*vel[key])*dt;rend[key]+=vel[key]*dt;
+  if(Math.abs(d)>.4||Math.abs(vel[key])>4)moving=true}
+ frameEl.style.transform=`translate3d(${rend.x}px,${rend.y}px,0)`;
+ frameEl.style.width=rend.w+'px';frameEl.style.height=rend.h+'px';
+ rafId=moving?requestAnimationFrame(springStep):null;
+ if(!moving){rend={...frame};vel={x:0,y:0,w:0,h:0};
+  frameEl.style.transform=`translate3d(${frame.x}px,${frame.y}px,0)`;
+  frameEl.style.width=frame.w+'px';frameEl.style.height=frame.h+'px'}}
+function kickSpring(){if(!rafId){lastT=performance.now();rafId=requestAnimationFrame(springStep)}}
+drawFrame=function(){if(!frame)return;
+ if(!rend)rend={x:innerWidth/2,y:innerHeight/2,w:10,h:10}; // nasce do centro e abre com spring
+ frameEl.style.left='0';frameEl.style.top='0';kickSpring()};
+const _placeFrame=placeFrame;
+placeFrame=function(a){const wasHidden=frameEl.style.display!=='block';
+ if(wasHidden)rend=null;_placeFrame(a)};
+const _scan=scan;
+scan=function(){sweep.classList.remove('go');void sweep.offsetWidth;sweep.classList.add('go');_scan()};
+// zoom suave interpolado
+let zoomAnim=null,zoomCur=1;
+const _setZoom=setZoom;
+setZoom=function(z,btn){zoom=z;document.querySelectorAll('#zooms button').forEach(b=>b.classList.toggle('on',b===btn));
+ cancelAnimationFrame(zoomAnim);const from=zoomCur,to=Math.max(1,z),t0=performance.now();
+ const step=t=>{const p=Math.min(1,(t-t0)/420),e=1-Math.pow(1-p,3);zoomCur=from+(to-from)*e;
+  cam.style.transform=`scale(${zoomCur}) ${facing==='user'?'scaleX(-1)':''}`;
+  if(p<1)zoomAnim=requestAnimationFrame(step)};zoomAnim=requestAnimationFrame(step)};
+// flash do obturador + editor deslizando
+const _shotClick=$('shot').onclick;
+$('shot').onclick=e=>{flashEl.classList.remove('go');void flashEl.offsetWidth;flashEl.classList.add('go');_shotClick(e)};
+const _openEd2=openEditor;
+openEditor=function(){_openEd2();requestAnimationFrame(()=>$('editor').classList.add('open'))};
+const _delClick=$('del').onclick;
+$('del').onclick=()=>{$('editor').classList.remove('open');setTimeout(_delClick,480)};
